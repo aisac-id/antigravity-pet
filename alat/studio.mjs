@@ -33,6 +33,14 @@ export function daftarTokoh(studio) {
   return hasil.sort((a, b) => a.urut - b.urut || a.label.localeCompare(b.label));
 }
 
+/** Lemari kostum dari src/characters/kostum.json di studio: { kostum: [{ dari, label, jenis, leher: [x, y], bahu, miring?, rapikan? }], tanpa: [id],
+ *  kepala: { id: goresan } }.
+ *  Kostum = badan paket `dari`, bisa dipakai kepala tokoh mana pun kecuali `tanpa` (kepalanya menyatu dengan badan). */
+export function daftarKostum(studio, tokoh) {
+  const d = bacaJson(path.join(studio, "src/characters/kostum.json"), {}), ada = new Set(tokoh.map((t) => t.id));
+  return { tanpa: new Set(d.tanpa || []), kepala: d.kepala || {}, isi: (d.kostum || []).filter((k) => ada.has(k.dari) && k.bahu > 0 && k.leher?.length === 2) };
+}
+
 /** Alasan studio belum bisa dipakai membundel, atau null. */
 export function kurangStudio(studio) {
   const pasang = `Jalankan di ${studio}:  npx pnpm@12.8.1 install`, mesin = path.join(studio, "node_modules/banana-live2d-player/dist/index.js");

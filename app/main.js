@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { AGEN, bacaJson, DATA, perAgen, semuaSesi, tulisJson } from "../jembatan/sesi.mjs";
 import { lepas, pasang, salinKait, semuaStatus } from "../jembatan/pasang.mjs";
-import { cariStudio, daftarTokoh } from "../alat/studio.mjs";
+import { cariStudio, daftarKostum, daftarTokoh } from "../alat/studio.mjs";
 
 const SINI = path.dirname(fileURLToPath(import.meta.url)), SETELAN = path.join(DATA, "setelan.json");
 const UKURAN = { "Kecil": 330, "Sedang": 420, "Besar": 540 };
@@ -16,14 +16,16 @@ const MAKS_PET = 3;
 protocol.registerSchemesAsPrivileged([{ scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+app.commandLine.appendSwitch("proxy-server", "127.0.0.1:9");   // alamat mati: Electron sendiri pun tak bisa keluar (mis. mengunduh kamus ejaan di profil baru)
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let setelan = { ukuran: 420, chibi: true, balon: true, bunyi: true, atas: true, banyak: true, tokoh: {}, letak: {}, ...bacaJson(SETELAN, {}) };
+let setelan = { ukuran: 420, chibi: true, balon: true, bunyi: true, atas: true, banyak: true, tokoh: {}, kostum: {}, letak: {}, ...bacaJson(SETELAN, {}) };
 const simpan = () => tulisJson(SETELAN, setelan);
-let tokoh = [];
+let tokoh = [], lemari = { tanpa: new Set(), kepala: {}, isi: [] };
 const studio = cariStudio();
-const muatTokoh = () => { tokoh = studio ? daftarTokoh(studio) : []; };
+const muatTokoh = () => { tokoh = studio ? daftarTokoh(studio) : []; if (studio) lemari = daftarKostum(studio, tokoh); };
 const cariTokoh = (id) => tokoh.find((t) => t.id === id);
+const kostumDipakai = (id) => (lemari.tanpa.has(id) || setelan.kostum[id] === id ? undefined : lemari.isi.find((k) => k.dari === setelan.kostum[id]));
 
 // ---------- tokoh otomatis: mengikuti model, lalu aplikasinya ----------
 const POLA = [[/claude|opus|sonnet|haiku|fable/, "ai-claude"], [/gemini|gemma/, "ai-gemini"], [/gpt|codex|^o\d/, "ai-gpt"], [/grok/, "ai-grok"], [/deepseek/, "ai-deepseek"],
@@ -54,7 +56,7 @@ function buat(agen) {
   const i = pet.length, w = new BrowserWindow({ ...ukuranJendela(), ...letak(i), show: false, frame: false, transparent: true, resizable: false, hasShadow: false, skipTaskbar: true,
     focusable: false, fullscreenable: false, maximizable: false, minimizable: false, title: "Teman Pet",
     webPreferences: { preload: path.join(SINI, "preload.cjs"), backgroundThrottling: false, spellcheck: false } });
-  const p = { w, agen, tokoh: null, mulai: false, seret: null, tembus: true, kunci: "", diamDi: 0 };
+  const p = { w, agen, tokoh: null, pakaian: "", mulai: false, seret: null, tembus: true, kunci: "", diamDi: 0 };
   w.setIgnoreMouseEvents(true);
   if (setelan.atas) w.setAlwaysOnTop(true, "screen-saver");
   w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
@@ -69,12 +71,15 @@ const milik = (e) => pet.find((p) => !p.w.isDestroyed() && p.w.webContents === e
 const aturan = () => ({ ukuran: setelan.ukuran, chibi: setelan.chibi, balon: setelan.balon, kalimat: bacaJson(path.join(DATA, "kalimat.json"), {}) });
 function pasangTokoh(p, model) {
   const t = tokohUntuk(p.agen, model);
-  if (!t || p.tokoh === t.id) return;
-  p.tokoh = t.id;
-  kirim(p, "karakter", { id: t.id, url: `app://pet/paket/${t.id}/rig.json`, render: t.render });
+  if (!t) return;
+  const k = kostumDipakai(t.id), kunci = `${t.id}+${k?.dari || ""}`;
+  if (p.pakaian === kunci) return;
+  p.tokoh = t.id; p.pakaian = kunci;
+  const url = (id) => `app://pet/paket/${id}/rig.json`;
+  kirim(p, "karakter", { id: t.id, url: url(t.id), render: t.render, ...(k ? { kostum: { ...k, id: k.dari, url: url(k.dari), rapikanKepala: lemari.kepala[t.id] } } : {}) });
 }
 
-ipcMain.on("mulai", (e) => { const p = milik(e); if (!p) return; p.mulai = true; p.tokoh = null; p.kunci = ""; kirim(p, "atur", aturan()); segarkan(); });
+ipcMain.on("mulai", (e) => { const p = milik(e); if (!p) return; p.mulai = true; p.tokoh = null; p.pakaian = ""; p.kunci = ""; kirim(p, "atur", aturan()); segarkan(); });
 ipcMain.on("siap", (e) => { const p = milik(e); if (p && !p.w.isVisible()) p.w.showInactive(); });
 ipcMain.on("tembus", (e, ya) => { const p = milik(e); if (p) { p.tembus = ya; p.w.setIgnoreMouseEvents(!!ya); } });
 ipcMain.on("galat", (e, t) => console.error("[pet]", String(t).slice(0, 300)));
@@ -149,7 +154,7 @@ function ganti(nama, nilai, sesudah) {
   for (const p of pet) kirim(p, "atur", aturan());
   sesudah?.();
 }
-function muatUlang() { muatTokoh(); for (const p of pet) { p.tokoh = null; } segarkan(); }
+function muatUlang() { muatTokoh(); for (const p of pet) { p.pakaian = ""; } segarkan(); }
 function pilihTokoh(agen, id) {
   if (id) setelan.tokoh[agen] = id; else delete setelan.tokoh[agen];
   simpan(); segarkan();
@@ -160,6 +165,16 @@ function menuTokoh(agen) {
   const butir = (t) => ({ label: t.label, type: "radio", checked: t.id === dipilih, click: () => pilihTokoh(agen, t.id) });
   return [{ label: agen === "semua" ? "Otomatis (ikut model AI-nya)" : "Ikut pilihan umum", type: "radio", checked: !dipilih, click: () => pilihTokoh(agen, null) }, { type: "separator" },
     ...[...kelompok].sort(([a], [b]) => (a === "Lainnya") - (b === "Lainnya") || a.localeCompare(b)).map(([n, l]) => ({ label: `${n} (${l.length})`, submenu: l.map(butir) }))];
+}
+function pilihKostum(id, dari) {
+  if (dari) setelan.kostum[id] = dari; else delete setelan.kostum[id];
+  simpan(); segarkan();
+}
+function menuKostum(id) {
+  const kini = kostumDipakai(id)?.dari, jenis = new Map();
+  for (const k of lemari.isi) { if (k.dari === id) continue; const j = k.jenis || "Lainnya"; if (!jenis.has(j)) jenis.set(j, []); jenis.get(j).push(k); }
+  const butir = (label, dari) => ({ label, type: "radio", checked: kini === dari, click: () => pilihKostum(id, dari) });
+  return [butir("Baju aslinya", undefined), { type: "separator" }, ...[...jenis].map(([n, l]) => ({ label: `${n} (${l.length})`, submenu: l.map((k) => butir(k.label || k.dari, k.dari)) }))];
 }
 function menuKait() {
   const st = semuaStatus();
@@ -175,6 +190,7 @@ function menu(p) {
   return [
     { label: "Tokoh", submenu: menuTokoh("semua") },
     ...(agen ? [{ label: `Tokoh khusus ${AGEN[agen]}`, submenu: menuTokoh(agen) }] : []),
+    ...(p?.tokoh && lemari.isi.length && !lemari.tanpa.has(p.tokoh) ? [{ label: "Kostum", submenu: menuKostum(p.tokoh) }] : []),
     { label: "Ukuran", submenu: Object.entries(UKURAN).map(([label, u]) => ({ label, type: "radio", checked: setelan.ukuran === u, click: () => { setelan.letak = {}; ganti("ukuran", u, ukurUlang); } })) },
     centang("Gaya chibi", "chibi", muatUlang),
     { type: "separator" },

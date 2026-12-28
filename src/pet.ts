@@ -3,6 +3,7 @@
 // folder studio di komputer ini lewat app://pet/paket/<id>/… dan tidak pernah ada di repo.
 import { Live2DWebGLRenderer, Live2DPhysicsEngine, parseRigManifest, PARAM_DEFINITIONS, EXPRESSION_PRESETS } from "banana-live2d-player";
 import { tambahEkspresiGlobal, EKSPRESI_GLOBAL } from "@studio/characters/ekspresiGlobal";
+import { pakaiKostum, rapikan } from "./kostum";
 import { bisaChibi, buatChibi } from "./chibi";
 import { PROPERTI } from "./properti";
 // @ts-ignore
@@ -211,6 +212,7 @@ function campurWajah(p: Param, dt: number, mau: string) {
 
 // ---------- gerak: kepala & badan lewat parameter, tubuh utuh lewat transform kanvas (melenting, melompat, menggantung) ----------
 const kursor = { x: 0, y: 0, di: -1e9 };
+let miringTetap = 0;   // dari kostum: menegakkan kepala yang aslinya miring, atau memiringkannya mengikuti pose baju
 let gx = 0, gy = 0, ayun = 0, ayunV = 0, posX = 0;
 type Tubuh = { y: number; sx: number; sy: number; r: number; x: number };
 function gerakkan(p: Param, dt: number, now: number, g: Gaya): Tubuh {
@@ -226,7 +228,7 @@ function gerakkan(p: Param, dt: number, now: number, g: Gaya): Tubuh {
   p.ParamEyeBallX += gx * 0.85; p.ParamEyeBallY += gy * 0.7;
   p.ParamAngleX += (gx * 18 + Math.sin(s * 0.6)) * hidup;
   p.ParamAngleY += gy * 13 * hidup;
-  p.ParamAngleZ += (-gx * 4 + Math.sin(s * 0.43) * 1.4) * hidup;
+  p.ParamAngleZ += (-gx * 4 + Math.sin(s * 0.43) * 1.4) * hidup + miringTetap;
   p.ParamBodyAngleX += gx * 6 * hidup;
   const U = tata.u, denyut = (f: number) => Math.abs(Math.sin(s * Math.PI * f));
   b.y = Math.sin(s * 1.6) * U * 0.012;   // selalu sedikit melayang
@@ -285,16 +287,29 @@ function tataLetak(rig: any, F: number[] | null) {
   const kepala: [number, number] = [x0 + hx * k, y0 + hy * k];
   $("balon").style.setProperty("--x", `${klem(kepala[0], 90, L - 90)}px`);
   $("balon").style.bottom = `${Math.min(T - 40, T - (y0 + isi.y0 * k) + 6)}px`;
-  return { k, x0, y0, u, kepala, p: { x: px, y: y0 + dy * k, s: batas }, rebah: !!F, r: (Math.max(wajah.w * 0.75, (dagu - ubun) * 0.62)) * besar * k };
+  return { k, x0, y0, u, kepala, p: { x: px, y: y0 + dy * k, s: batas }, rebah: !!F, leher: [x0 + rig.neckPivot[0] * k, y0 + rig.neckPivot[1] * k], r: (Math.max(wajah.w * 0.75, (dagu - ubun) * 0.62)) * besar * k };
+}
+
+let salinan: string[] = [];
+async function ambilRig(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`rig ${r.status}`);
+  const mentah = await r.json();
+  for (const q of mentah.parts) q.src = new URL(String(q.src).replace(/^(\.\/)?(characters\/[^/]+|model)\//, ""), url).href;
+  return mentah;
 }
 
 async function pasang(k: any) {
   const giliran = ++muatKe;
-  const r = await fetch(k.url);
-  if (!r.ok) throw new Error(`rig ${r.status}`);
-  const mentah = await r.json();
-  for (const q of mentah.parts) q.src = new URL(String(q.src).replace(/^(\.\/)?(characters\/[^/]+|model)\//, ""), k.url).href;
+  const mentah = await ambilRig(k.url);
   let rig: any = parseRigManifest(mentah, k.id);
+  let miring = 0;
+  if (k.kostum) {
+    const baju: any = parseRigManifest(await ambilRig(k.kostum.url), k.kostum.id);
+    const jadi = pakaiKostum(await rapikan(rig, k.kostum.rapikanKepala), await rapikan(baju, k.kostum.rapikan), k.kostum);
+    miring = jadi.miring;
+    rig = { ...jadi, contentHash: `${rig.contentHash}+${baju.contentHash}-${JSON.stringify(k.kostum)}` };
+  }
   const chibi = atur.chibi && await bisaChibi(rig, mentah);
   if (chibi) rig = { ...buatChibi(rig), contentHash: `${(rig as any).contentHash}-chibi` };   // kunci simpanan mesinnya: bentuk chibi & asli jangan tertukar
   if (!rig.parts.some((q: any) => q.id.startsWith("face_ekspresi_"))) rig = tambahEkspresiGlobal(rig);
@@ -307,9 +322,12 @@ async function pasang(k: any) {
   Object.assign(kanvas.style, { transform: "", width: `${rig.canvasWidth}px`, height: `${rig.canvasHeight}px` });
   await renderer.loadRig(rig, { bangsShadow: { alpha: 0.2, offsetY: 11 }, ...(k.render || {}) });
   if (giliran !== muatKe) return;
+  salinan.forEach((u) => URL.revokeObjectURL(u));   // salinan bagian kostum sebelumnya
+  salinan = rig.parts.map((q: any) => q.src).filter((u: string) => u.startsWith("blob:"));
   siapkanWajah(rig);
   renderer.render({ ...DASAR }, OPSI);
   tata = tataLetak(rig, Array.isArray(mentah.faceFrame) ? mentah.faceFrame : null);
+  miringTetap = miring;
   FISIKA.clothIntensity = chibi ? 0.7 : 1.15;
   siap = true;
   requestAnimationFrame(() => { kanvas.style.opacity = "1"; });

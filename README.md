@@ -52,6 +52,20 @@ kosong saat kuota habis. Kalau tidak ada kerja, ia ngopi, bersenandung, melihat-
 - Tokoh "Otomatis" mengikuti model yang dipakai. Semua tokoh di folder studio muncul di menu tanpa didaftarkan.
 - Kalimat sendiri: `~/.teman-pet/kalimat.json`, misalnya `{ "selesai": ["Beres, bos!"] }`. Kuncinya ada di `app/kalimat.js`.
 
+### Ganti kostum
+
+Klik kanan pet-nya, lalu **Kostum**. Baju dari satu tokoh bisa dipakai tokoh lain tanpa membuat gambar baru: kepala, rambut, dan ekspresinya
+tetap, badannya yang diganti. Pilihannya diingat per tokoh, dan **Baju aslinya** mengembalikannya.
+
+Daftarnya dibaca dari `src/characters/kostum.json` di folder studio, satu baris per baju:
+
+```json
+{ "dari": "nama-folder-tokoh", "label": "Mantel putih", "jenis": "Gaun", "leher": [432, 361], "bahu": 290, "miring": -8 }
+```
+
+`leher` adalah titik pangkal leher dan `bahu` lebar bahunya, dalam piksel gambar tokoh itu. `miring` (boleh kosong) memiringkan kepala mengikuti
+pose bajunya. Tokoh yang kepalanya menyatu dengan badan ditulis di `tanpa`. Tanpa berkas ini, menu Kostum tidak muncul.
+
 ## Cara kerjanya
 
 ```text
