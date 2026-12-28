@@ -1,0 +1,70 @@
+:root { --agen: #8b9bff; --kaca: rgba(30, 27, 52, .86); --tinta: #2c2946; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; cursor: default;
+  font: 600 12px/1.35 "Segoe UI", system-ui, sans-serif; color: var(--tinta); animation: datang .45s ease-out; }
+body.dekat { cursor: grab; }
+body.pamit { opacity: 0; transform: translateY(14px); transition: .5s; }
+@keyframes datang { from { opacity: 0; transform: translateY(16px); } }
+#kanvas { position: absolute; opacity: 0; transition: opacity .18s; }
+#lensa { position: absolute; display: none; border-radius: 50%; pointer-events: none; }
+.props { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.props.masuk > g { animation: masuk .32s cubic-bezier(.2, 1.4, .5, 1); transform-origin: 50% 45%; }
+@keyframes masuk { from { opacity: 0; transform: scale(.6); } }
+
+#balon { position: absolute; left: var(--x, 50%); max-width: 210px; width: max-content; padding: 7px 12px; border-radius: 14px; background: #fff;
+  border: 2px solid var(--agen); box-shadow: 0 3px 10px rgba(20, 16, 50, .18); font-size: 13px; text-align: center; text-wrap: balance; pointer-events: none;
+  opacity: 0; transform: translateX(-50%) translateY(6px) scale(.9); transform-origin: 50% 100%; transition: .2s cubic-bezier(.2, 1.4, .5, 1); }
+#balon.tampil { opacity: 1; transform: translateX(-50%); }
+#balon::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 10px; height: 10px; background: #fff; border: solid var(--agen); border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
+
+#papan { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; max-width: 96%; padding: 3px 12px 3px 5px;
+  border-radius: 99px; background: rgba(255, 255, 255, .95); border: 1.5px solid var(--agen); white-space: nowrap; box-shadow: 0 2px 8px rgba(20, 16, 50, .16); }
+#papan > div { padding-left: 6px; min-width: 0; }
+#nama { display: block; font-size: 11.5px; line-height: 1.2; }
+#kerja { display: block; font-size: 11px; font-weight: 500; line-height: 1.25; color: #67627f; font-variant-numeric: tabular-nums; }
+#papan[data-kerja="true"] #kerja::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 9px; background: var(--agen); vertical-align: 1px; animation: kedip 1.1s infinite; }
+#cincin { width: 30px; height: 30px; flex: none; }
+#cincin circle { fill: none; stroke-width: 4; }
+#cincin .dasar { stroke: #e8e5f3; }
+#isiCincin { stroke: var(--agen); stroke-dasharray: 100; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50%; transition: stroke-dashoffset .5s; }
+#angka { font-size: 11.5px; font-weight: 700; text-anchor: middle; fill: var(--tinta); }
+#rinci { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); margin: 0; padding: 7px 11px; border-radius: 10px; background: var(--kaca); color: #fff; font: 500 11px/1.5 "Segoe UI", system-ui, sans-serif;
+  opacity: 0; transition: opacity .15s; pointer-events: none; }
+#papan:hover + #rinci:not(:empty) { opacity: 1; }
+
+/* gerak properti */
+.ambang, .kelip, .muncul, .titik, .ketik, .tuts, .lembar, .maju, .putarBola, .ketuk, .getar, .masukKotak, .kertas, .uap, .nada, .naik { transform-box: fill-box; }
+.ambang { animation: ambang 2.4s ease-in-out infinite; }
+@keyframes ambang { 50% { transform: translateY(-3px); } }
+.kedip { animation: kedip 1.1s infinite; }
+@keyframes kedip { 50% { opacity: .15; } }
+.kelip { transform-origin: 50% 50%; animation: kelip 1.3s ease-in-out infinite; }
+@keyframes kelip { 50% { opacity: .35; transform: scale(.55); } }
+.muncul { animation: munculTitik 2.6s ease-in-out infinite; }
+@keyframes munculTitik { 0% { opacity: 0; } 15%, 100% { opacity: 1; } }
+.titik { animation: titik 1.1s ease-in-out infinite; }
+@keyframes titik { 30% { transform: translateY(-5px); } 60% { transform: none; } }
+.ketik { transform-origin: 0 50%; animation: ketik 3.3s steps(9) infinite both; }
+@keyframes ketik { 0% { transform: scaleX(0); } 14%, 92% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+.tuts { animation: tuts .42s infinite alternate; }
+@keyframes tuts { to { fill: var(--kaca); transform: translateY(1px); } }
+.lembar { transform-origin: 0 50%; animation: lembar 2.8s ease-in-out infinite; }
+@keyframes lembar { 0%, 45% { transform: none; } 75%, 99% { transform: scaleX(-1) skewY(-6deg); opacity: 1; } 100% { transform: scaleX(-1); opacity: 0; } }
+.maju { transform-origin: 0 50%; animation: maju 3.6s ease-in-out infinite; }
+@keyframes maju { from { transform: scaleX(.04); } 80%, 100% { transform: none; } }
+.putarBola { transform-origin: 50% 50%; animation: putarBola 2.2s linear infinite; }
+@keyframes putarBola { from { transform: scaleX(1); } 50% { transform: scaleX(0); } to { transform: scaleX(-1); } }
+.ketuk { transform-origin: 50% 100%; animation: ketuk 1.3s ease-in-out infinite; }
+@keyframes ketuk { 0%, 55%, 100% { transform: none; } 15% { transform: translateY(-7px) scale(1.08); } 30% { transform: rotate(-7deg); } 42% { transform: rotate(6deg); } }
+.getar { transform-origin: 50% 60%; animation: getar .18s linear infinite; }
+@keyframes getar { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+.masukKotak { animation: masukKotak 2s ease-in infinite both; }
+@keyframes masukKotak { 0% { opacity: 0; transform: translateY(-6px) rotate(-14deg); } 20% { opacity: 1; } 85% { opacity: 1; transform: translateY(32px); } 100% { opacity: 0; transform: translateY(36px); } }
+.kertas { animation: kertas 2.4s cubic-bezier(.15, .6, .5, 1) infinite both; }
+@keyframes kertas { 0% { opacity: 0; transform: translate(0, 0); } 12% { opacity: 1; } 40% { transform: translate(calc(var(--dx) * .8), -62px) rotate(calc(var(--r) * .5)); } 100% { opacity: 0; transform: translate(var(--dx), 120px) rotate(var(--r)); } }
+.uap { animation: uap 2.1s ease-out infinite both; }
+@keyframes uap { 0% { opacity: 0; transform: translateY(5px); } 40% { opacity: .95; } 100% { opacity: 0; transform: translateY(-8px); } }
+.nada { animation: nada 2.4s ease-in-out infinite both; }
+@keyframes nada { 0% { opacity: 0; transform: translate(0, 9px) rotate(-8deg); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(5px, -15px) rotate(10deg); } }
+.naik { animation: naik 1.5s ease-out infinite both; }
+@keyframes naik { 0% { opacity: 0; transform: translateY(12px) scale(.5); } 35% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }

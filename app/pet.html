@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>Teman Pet</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' blob: data:">
+<link rel="stylesheet" href="pet.css"></head>
+<body>
+<svg id="belakang" class="props"><g><g id="belakangIsi"></g></g></svg>
+<canvas id="kanvas"></canvas>
+<canvas id="lensa"></canvas>
+<svg id="depan" class="props"><g><g id="depanIsi"></g></g></svg>
+<div id="balon" role="status"></div>
+<div id="papan">
+  <svg id="cincin" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.915" class="dasar"/><circle id="isiCincin" cx="18" cy="18" r="15.915" pathLength="100"/><text id="angka" x="18" y="22"></text></svg>
+  <div><b id="nama"></b><span id="kerja"></span></div>
+</div>
+<pre id="rinci"></pre>
+<script type="module" src="pet2d.js"></script>
+</body></html>

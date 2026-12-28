@@ -1,0 +1,23 @@
+{
+  "name": "teman-pet",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pet desktop yang bereaksi pada kerja AI coding: Claude Code, Codex, Gemini CLI, Cursor, Antigravity.",
+  "main": "app/main.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "bangun": "node alat/bangun.mjs",
+    "start": "node alat/bangun.mjs && electron .",
+    "pasang": "node jembatan/pasang.mjs pasang",
+    "lepas": "node jembatan/pasang.mjs lepas",
+    "status": "node jembatan/pasang.mjs status",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "esbuild": "^0.25.0"
+  }
+}
