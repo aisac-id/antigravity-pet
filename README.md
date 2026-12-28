@@ -1,5 +1,7 @@
 # Teman Pet
 
+![Empat pet bekerja bersama Claude Code, Codex, Antigravity, dan Cursor: menulis kode, menunggu izin, lalu merayakan selesainya](gambar/teman-pet.webp)
+
 Pet kecil yang melayang di layar dan meniru apa yang sedang dikerjakan AI coding-mu. AI-nya berpikir, ia ikut berpikir. AI-nya
 menulis kode, ia membuka laptop. AI-nya butuh izinmu, ia melompat-lompat memanggilmu.
 
@@ -26,15 +28,23 @@ Di macOS dan Linux: `npm install` lalu `npm start`.
 
 ## Yang bisa dilakukan
 
-| Keadaan | Gayanya |
-| --- | --- |
-| Berpikir, membaca, mencari | awan pikiran, buku, kaca pembesar yang benar-benar memperbesar wajahnya |
-| Menulis kode, terminal | laptop melayang, jendela perintah |
-| Internet & alat MCP, dibantu agen lain | bola dunia, tiga robot kecil |
-| **Menunggu izinmu** | tanda seru, melompat, bunyi pendek |
-| Alat gagal, berhenti karena galat, kuota habis | kaget, menangis, baterai kosong |
-| Selesai | konfeti; kerja lama (1 menit atau 8 langkah) dapat piala |
-| Tidak ada kerja | ngopi, bersenandung, melihat-lihat, lalu tertidur |
+<table>
+  <tr>
+    <td align="center" valign="top" width="25%"><img src="gambar/pikir.webp" alt="Berpikir: awan pikiran"><br><b>Berpikir</b><br>awan pikiran</td>
+    <td align="center" valign="top" width="25%"><img src="gambar/baca.webp" alt="Membaca: buku terbuka"><br><b>Membaca</b><br>buku terbuka</td>
+    <td align="center" valign="top" width="25%"><img src="gambar/cari.webp" alt="Mencari: kaca pembesar yang benar-benar memperbesar"><br><b>Mencari</b><br>kaca pembesar yang benar-benar memperbesar</td>
+    <td align="center" valign="top" width="25%"><img src="gambar/tulis.webp" alt="Menulis kode: laptop melayang"><br><b>Menulis kode</b><br>laptop melayang</td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="25%"><img src="gambar/terminal.webp" alt="Menjalankan perintah: jendela terminal"><br><b>Menjalankan perintah</b><br>jendela terminal</td>
+    <td align="center" valign="top" width="25%"><img src="gambar/tunggu.webp" alt="Menunggu izinmu: melompat, tanda seru, bunyi pendek"><br><b>Menunggu izinmu</b><br>melompat, tanda seru, bunyi pendek</td>
+    <td align="center" valign="top" width="25%"><img src="gambar/galat.webp" alt="Ada yang gagal: kaget, tanda silang"><br><b>Ada yang gagal</b><br>kaget, tanda silang</td>
+    <td align="center" valign="top" width="25%"><img src="gambar/bangga.webp" alt="Selesai: konfeti; kerja lama dapat piala"><br><b>Selesai</b><br>konfeti; kerja lama dapat piala</td>
+  </tr>
+</table>
+
+Selain itu ada bola dunia untuk internet & alat MCP, tiga robot kecil saat dibantu agen lain, kardus saat merapikan konteks, dan baterai
+kosong saat kuota habis. Kalau tidak ada kerja, ia ngopi, bersenandung, melihat-lihat, lalu tertidur.
 
 - Kepala diklik atau digosok kursor: senang. Badan diklik: ditegur. Diseret: berayun.
 - Papan nama menampilkan aplikasi, keadaan, lama giliran, dan cincin isi konteks. Arahkan kursor ke sana untuk rinciannya.
@@ -96,5 +106,16 @@ Idenya dari [Gemini-chan Antigravity Pet](https://github.com/orangeorcadraws/gem
 propertinya ditulis ulang, dan tidak ada gambarnya yang dipakai di sini. Pet aslinya memakai 37 video; di sini tokohnya digambar langsung
 dari lapisan rig, jadi tokoh apa pun di studio bisa jadi pet.
 
-Mesin gambar `banana-live2d-player` beserta tambalan studio berlisensi AGPL-3.0 dan tidak disertakan. Gambar tokoh juga tidak disertakan:
+Mesin gambar `banana-live2d-player` beserta tambalan studio berlisensi AGPL-3.0 dan tidak disertakan. Paket tokoh juga tidak disertakan:
 masing-masing mengikuti lisensi pembuatnya.
+
+### Tokoh di gambar README ini
+
+- **Rara** adalah tokoh asli buatan [aisac-id](https://github.com/aisac-id).
+- **Claude, Gemini, GPT, Kimi, GLM, Grok, dan MiniMax** versi gadis anime adalah karya **ZipZipPipe**
+  ([Pixiv](https://www.pixiv.net/users/18604994), [gambar aslinya](https://www.pixiv.net/artworks/148186519)). Di sini tampil dalam bentuk chibi.
+  Pembuatnya mengizinkan gambarnya dibagikan dan dikreasikan ulang untuk pemakaian pribadi dan nonkomersial dengan menyebut namanya. Pemakaian
+  komersial harus seizin pembuatnya.
+
+Nama produk adalah merek pemiliknya masing-masing. Tokoh-tokoh ini karya penggemar, bukan maskot resmi, dan proyek ini tidak berafiliasi dengan
+perusahaan mana pun.
