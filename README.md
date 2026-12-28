@@ -90,6 +90,8 @@ npm test
 
 ## Kredit
 
+Dibuat oleh [aisac-id](https://github.com/aisac-id), ditulis bersama Claude Code.
+
 Idenya dari [Gemini-chan Antigravity Pet](https://github.com/orangeorcadraws/gemini-chan-antigravity-pet) karya OrangeOrcaDraws. Kode dan
 propertinya ditulis ulang, dan tidak ada gambarnya yang dipakai di sini. Pet aslinya memakai 37 video; di sini tokohnya digambar langsung
 dari lapisan rig, jadi tokoh apa pun di studio bisa jadi pet.

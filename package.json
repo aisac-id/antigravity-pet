@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Pet desktop yang bereaksi pada kerja AI coding: Claude Code, Codex, Gemini CLI, Cursor, Antigravity.",
+  "author": "aisac-id (https://github.com/aisac-id)",
   "main": "app/main.js",
   "engines": {
     "node": ">=22.12"
