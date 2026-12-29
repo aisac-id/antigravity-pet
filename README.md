@@ -57,14 +57,35 @@ kosong saat kuota habis. Kalau tidak ada kerja, ia ngopi, bersenandung, melihat-
 Klik kanan pet-nya, lalu **Kostum**. Baju dari satu tokoh bisa dipakai tokoh lain tanpa membuat gambar baru: kepala, rambut, dan ekspresinya
 tetap, badannya yang diganti. Pilihannya diingat per tokoh, dan **Baju aslinya** mengembalikannya.
 
+### Ganti warna baju & pose
+
+- **Warna baju:** 12 warna. Yang berganti hanya kain utamanya; kulit, garis, dan hiasannya tetap.
+- **Pose:** dadah, hore, merentangkan tangan, tangan di pinggang, atau di belakang. Bawaannya **Otomatis**: melambai saat menunggu izinmu,
+  angkat tangan saat selesai, berkacak pinggang saat ditegur. Pose tangan hanya ada di kostum bertanda ✋, yaitu yang lengannya tergantung bebas.
+- **Mengintip dari bawah:** tinggal kepala dan bahunya yang kelihatan. Tokoh yang berbaring tidak ikut.
+
+Semuanya dihitung dari gambar yang sudah ada saat tokohnya dimuat. Berkas di studio tidak diubah.
+
+### Menambah kostum sendiri
+
 Daftarnya dibaca dari `src/characters/kostum.json` di folder studio, satu baris per baju:
 
 ```json
-{ "dari": "nama-folder-tokoh", "label": "Mantel putih", "jenis": "Gaun", "leher": [432, 361], "bahu": 290, "miring": -8 }
+{ "dari": "nama-folder-tokoh", "label": "Mantel putih", "jenis": "Gaun", "leher": [432, 361], "bahu": 290, "miring": -8,
+  "lengan": { "R": [[345, 385], [300, 530], [262, 705]], "L": [[518, 385], [562, 530], [602, 705]] }, "utama": "#f2f1f5" }
 ```
 
-`leher` adalah titik pangkal leher dan `bahu` lebar bahunya, dalam piksel gambar tokoh itu. `miring` (boleh kosong) memiringkan kepala mengikuti
-pose bajunya. Tokoh yang kepalanya menyatu dengan badan ditulis di `tanpa`. Tanpa berkas ini, menu Kostum tidak muncul.
+| Isian | Arti (letak dalam piksel gambar tokoh itu) |
+| --- | --- |
+| `leher`, `bahu` | titik pangkal leher dan lebar bahu; wajib |
+| `miring` | derajat kepala mengikuti pose bajunya |
+| `lengan` | titik bahu, siku, ujung tangan; `R` = tangan kanan tokoh. Tanpa ini tidak ada pose tangan. `buang` (opsional): daerah gambar lengan yang sebenarnya milik badan |
+| `utama` | warna kain yang diganti menu Warna baju. Tanpa ini dicari sendiri |
+| `krem` | `true` bila kainnya sewarna kulit |
+| `kecuali` | daerah (daftar titik) yang tidak ikut diwarnai, misalnya tangan atau barang yang dipegang |
+| `warnaTetap` | `true` bila warnanya tidak boleh diganti |
+
+Tokoh yang kepalanya menyatu dengan badan ditulis di `tanpa`. Tanpa berkas ini, menu Kostum dan Warna baju tidak muncul.
 
 ## Cara kerjanya
 

@@ -4,6 +4,7 @@
 // Yang dipertemukan pangkal leher, bukan dagu: panjang leher dan miring kepala di tiap gambar berbeda. Ukuran kepala diambil dari
 // wajahnya, ukuran badan dari lebar bahunya; keduanya dalam satuan "wajah" (jarak mata wajah yang menghadap depan).
 import type { Rig } from "./chibi";
+import { keKanvas, keUrl } from "./gambar";
 
 type Bagian = Rig["parts"][number];
 type Titik = [number, number];
@@ -17,7 +18,7 @@ const GULING = 0.78;               // mesin memutar kepala 0,78 derajat per satu
 const RAD = Math.PI / 180;
 const putar = ([x, y]: Titik, d: number): Titik => [x * Math.cos(d * RAD) - y * Math.sin(d * RAD), x * Math.sin(d * RAD) + y * Math.cos(d * RAD)];
 const wajah = (r: Rig) => r.parts.find((q) => q.id === "face_base")!;
-const buang = (q: Bagian) => /^(body_gestur|prop)/.test(q.id);
+const buang = (q: Bagian) => /^(body_gestur|prop)/.test(q.id);   // body_pose_… ikut: itu lengan bajunya
 const pakaian = (q: Bagian, dagu: number) => !buang(q) && q.space !== "face" &&
   (q.group === "body" || (q.group === "accessory" && q.bounds.y + q.bounds.h / 2 > dagu));
 
@@ -27,10 +28,7 @@ export async function rapikan(badan: Rig, goresan: Goresan[] = []): Promise<Rig>
   for (const id of new Set(goresan.map((g) => g.bagian))) {
     const q = badan.parts.find((p) => p.id === id);
     if (!q) continue;
-    const gambar = await createImageBitmap(await (await fetch(q.src)).blob());
-    const kanvas = new OffscreenCanvas(gambar.width, gambar.height), c = kanvas.getContext("2d")!;
-    c.drawImage(gambar, 0, 0);
-    gambar.close();
+    const { k: kanvas, c } = await keKanvas(q.src);
     c.scale(kanvas.width / q.bounds.w, kanvas.height / q.bounds.h);
     c.translate(-q.bounds.x, -q.bounds.y);
     for (const g of goresan.filter((x) => x.bagian === id)) {
@@ -40,7 +38,7 @@ export async function rapikan(badan: Rig, goresan: Goresan[] = []): Promise<Rig>
       for (const t of g.titik) c.lineTo(t[0], t[1]);
       c.fill();
     }
-    ganti.set(id, URL.createObjectURL(await kanvas.convertToBlob()));
+    ganti.set(id, keUrl(c.getImageData(0, 0, kanvas.width, kanvas.height)));
   }
   return { ...badan, parts: badan.parts.map((q) => (ganti.has(q.id) ? { ...q, src: ganti.get(q.id)! } : q)) };
 }

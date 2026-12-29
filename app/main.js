@@ -1,5 +1,6 @@
 // Teman Pet — proses utama: membaca keadaan dari ~/.teman-pet/sesi (ditulis hook, lihat jembatan/), menampilkan satu jendela
 // tembus pandang per pet, dan menu klik kanan. Tidak ada jaringan: semua berkas lokal.
+import { WARNA_BAJU, POSE } from "./pilihan.js";
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, net, protocol, screen, session, shell, Tray } from "electron";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -19,13 +20,16 @@ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 app.commandLine.appendSwitch("proxy-server", "127.0.0.1:9");   // alamat mati: Electron sendiri pun tak bisa keluar (mis. mengunduh kamus ejaan di profil baru)
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let setelan = { ukuran: 420, chibi: true, balon: true, bunyi: true, atas: true, banyak: true, tokoh: {}, kostum: {}, letak: {}, ...bacaJson(SETELAN, {}) };
+let setelan = { ukuran: 420, chibi: true, balon: true, bunyi: true, atas: true, banyak: true, tokoh: {}, kostum: {}, warna: {}, pose: {}, intip: false, letak: {}, ...bacaJson(SETELAN, {}) };
 const simpan = () => tulisJson(SETELAN, setelan);
 let tokoh = [], lemari = { tanpa: new Set(), kepala: {}, isi: [] };
 const studio = cariStudio();
 const muatTokoh = () => { tokoh = studio ? daftarTokoh(studio) : []; if (studio) lemari = daftarKostum(studio, tokoh); };
 const cariTokoh = (id) => tokoh.find((t) => t.id === id);
 const kostumDipakai = (id) => (lemari.tanpa.has(id) || setelan.kostum[id] === id ? undefined : lemari.isi.find((k) => k.dari === setelan.kostum[id]));
+
+/** Baris lemari untuk baju yang sedang dipakai: kostum pilihan, atau baju aslinya bila ada di lemari. */
+const bajuDipakai = (id) => kostumDipakai(id) || lemari.isi.find((k) => k.dari === id);
 
 // ---------- tokoh otomatis: mengikuti model, lalu aplikasinya ----------
 const POLA = [[/claude|opus|sonnet|haiku|fable/, "ai-claude"], [/gemini|gemma/, "ai-gemini"], [/gpt|codex|^o\d/, "ai-gpt"], [/grok/, "ai-grok"], [/deepseek/, "ai-deepseek"],
@@ -72,11 +76,11 @@ const aturan = () => ({ ukuran: setelan.ukuran, chibi: setelan.chibi, balon: set
 function pasangTokoh(p, model) {
   const t = tokohUntuk(p.agen, model);
   if (!t) return;
-  const k = kostumDipakai(t.id), kunci = `${t.id}+${k?.dari || ""}`;
+  const k = kostumDipakai(t.id), baju = bajuDipakai(t.id), warna = baju && !baju.warnaTetap && WARNA_BAJU[setelan.warna[t.id]]?.[1], kunci = `${t.id}+${k?.dari || ""}+${warna || ""}+${setelan.intip}`;
   if (p.pakaian === kunci) return;
   p.tokoh = t.id; p.pakaian = kunci;
   const url = (id) => `app://pet/paket/${id}/rig.json`;
-  kirim(p, "karakter", { id: t.id, url: url(t.id), render: t.render, ...(k ? { kostum: { ...k, id: k.dari, url: url(k.dari), rapikanKepala: lemari.kepala[t.id] } } : {}) });
+  kirim(p, "karakter", { id: t.id, url: url(t.id), render: t.render, intip: setelan.intip, pose: setelan.pose[t.id] || "", warna, utama: baju?.utama, krem: baju?.krem, kecuali: baju?.kecuali, lengan: baju?.lengan, ...(k ? { kostum: { ...k, id: k.dari, url: url(k.dari), rapikanKepala: lemari.kepala[t.id] } } : {}) });
 }
 
 ipcMain.on("mulai", (e) => { const p = milik(e); if (!p) return; p.mulai = true; p.tokoh = null; p.pakaian = ""; p.kunci = ""; kirim(p, "atur", aturan()); segarkan(); });
@@ -174,7 +178,24 @@ function menuKostum(id) {
   const kini = kostumDipakai(id)?.dari, jenis = new Map();
   for (const k of lemari.isi) { if (k.dari === id) continue; const j = k.jenis || "Lainnya"; if (!jenis.has(j)) jenis.set(j, []); jenis.get(j).push(k); }
   const butir = (label, dari) => ({ label, type: "radio", checked: kini === dari, click: () => pilihKostum(id, dari) });
-  return [butir("Baju aslinya", undefined), { type: "separator" }, ...[...jenis].map(([n, l]) => ({ label: `${n} (${l.length})`, submenu: l.map((k) => butir(k.label || k.dari, k.dari)) }))];
+  return [butir("Baju aslinya", undefined), { type: "separator" }, ...[...jenis].map(([n, l]) => ({ label: `${n} (${l.length})`, submenu: l.map((k) => butir(`${k.label || k.dari}${k.lengan ? " ✋" : ""}`, k.dari)) }))];
+}
+function pilih(nama, id, nilai) {
+  if (nilai) setelan[nama][id] = nilai; else delete setelan[nama][id];
+  simpan();
+  for (const p of pet) if (p.tokoh === id && nama === "pose") kirim(p, "pose", nilai || "");
+  segarkan();
+}
+const radio = (nama, id) => (label, nilai) => ({ label, type: "radio", checked: (setelan[nama][id] || undefined) === nilai, click: () => pilih(nama, id, nilai) });
+function menuWarna(id) {
+  const butir = radio("warna", id);
+  return [butir("Warna aslinya", undefined), { type: "separator" }, ...Object.entries(WARNA_BAJU).map(([n, [label]]) => butir(label, n))];
+}
+function menuPose(id) {
+  const butir = radio("pose", id), bebas = bajuDipakai(id)?.lengan;
+  return [...(bebas ? [butir("Otomatis (ikut keadaan)", undefined), butir("Pose asli bajunya", "diam"), { type: "separator" }, ...Object.entries(POSE).map(([n, label]) => butir(label, n))]
+    : [{ label: "Pose tangan: pilih kostum bertanda ✋", enabled: false }]),
+    { type: "separator" }, { label: "Mengintip dari bawah", type: "checkbox", checked: setelan.intip, click: () => { setelan.intip = !setelan.intip; simpan(); segarkan(); } }];
 }
 function menuKait() {
   const st = semuaStatus();
@@ -191,6 +212,8 @@ function menu(p) {
     { label: "Tokoh", submenu: menuTokoh("semua") },
     ...(agen ? [{ label: `Tokoh khusus ${AGEN[agen]}`, submenu: menuTokoh(agen) }] : []),
     ...(p?.tokoh && lemari.isi.length && !lemari.tanpa.has(p.tokoh) ? [{ label: "Kostum", submenu: menuKostum(p.tokoh) }] : []),
+    ...(p?.tokoh && bajuDipakai(p.tokoh) && !bajuDipakai(p.tokoh).warnaTetap ? [{ label: "Warna baju", submenu: menuWarna(p.tokoh) }] : []),
+    ...(p?.tokoh ? [{ label: "Pose", submenu: menuPose(p.tokoh) }] : []),
     { label: "Ukuran", submenu: Object.entries(UKURAN).map(([label, u]) => ({ label, type: "radio", checked: setelan.ukuran === u, click: () => { setelan.letak = {}; ganti("ukuran", u, ukurUlang); } })) },
     centang("Gaya chibi", "chibi", muatUlang),
     { type: "separator" },

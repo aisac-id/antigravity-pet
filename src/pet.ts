@@ -4,6 +4,8 @@
 import { Live2DWebGLRenderer, Live2DPhysicsEngine, parseRigManifest, PARAM_DEFINITIONS, EXPRESSION_PRESETS } from "banana-live2d-player";
 import { tambahEkspresiGlobal, EKSPRESI_GLOBAL } from "@studio/characters/ekspresiGlobal";
 import { pakaiKostum, rapikan } from "./kostum";
+import { gantiWarna } from "./warna";
+import { tambahPose, lapangkan, pilihPose, namaBagian, POSE_LENGAN } from "./pose";
 import { bisaChibi, buatChibi } from "./chibi";
 import { PROPERTI } from "./properti";
 // @ts-ignore
@@ -23,11 +25,11 @@ const DASAR: Param = Object.fromEntries(PARAM_DEFINITIONS.map((d) => [d.id, d.de
 const PRESET: Record<string, Param> = Object.fromEntries(EXPRESSION_PRESETS.map((e) => [e.id, e.params as Param]));
 
 // ---------- tiap keadaan: wajah (bergiliran), gerak tubuh, arah mata ----------
-type Gaya = { wajah: string[]; gerak: string; mata?: [number, number]; ganti?: number };
+type Gaya = { wajah: string[]; gerak: string; mata?: [number, number]; ganti?: number; pose?: string };
 const GAYA: Record<string, Gaya> = {
   santai: { wajah: ["default"], gerak: "napas" },
   lihat: { wajah: ["default", "happy"], gerak: "toleh" },
-  sapa: { wajah: ["kyaa"], gerak: "goyang" },
+  sapa: { wajah: ["kyaa"], gerak: "goyang", pose: "dadah" },
   pikir: { wajah: ["default", "focused", "datar"], gerak: "miring", mata: [0.7, 0.8], ganti: 5 },
   baca: { wajah: ["default", "focused"], gerak: "tunduk", mata: [0, -0.75], ganti: 7 },
   cari: { wajah: ["focused", "surprised"], gerak: "cari", ganti: 4 },
@@ -35,20 +37,20 @@ const GAYA: Record<string, Gaya> = {
   terminal: { wajah: ["default", "focused"], gerak: "angguk", mata: [0.85, -0.25], ganti: 6 },
   jelajah: { wajah: ["default", "happy"], gerak: "toleh", mata: [0.9, -0.2], ganti: 5 },
   tim: { wajah: ["smug", "happy"], gerak: "goyang", ganti: 5 },
-  tunggu: { wajah: ["keringat", "surprised"], gerak: "loncat", ganti: 4 },
+  tunggu: { wajah: ["keringat", "surprised"], gerak: "loncat", ganti: 4, pose: "dadah" },
   rapikan: { wajah: ["focused", "tehe"], gerak: "tunduk", mata: [0, -0.8], ganti: 4 },
   galat: { wajah: ["syok", "pusing"], gerak: "getar", ganti: 2.5 },
   mogok: { wajah: ["nangis"], gerak: "tunduk" },
   lelah: { wajah: ["muram"], gerak: "lunglai", mata: [0, -0.5] },
-  selesai: { wajah: ["kyaa", "kucing"], gerak: "loncat", ganti: 3 },
-  bangga: { wajah: ["hati", "kyaa"], gerak: "loncat", ganti: 3 },
+  selesai: { wajah: ["kyaa", "kucing"], gerak: "loncat", ganti: 3, pose: "hore" },
+  bangga: { wajah: ["hati", "kyaa"], gerak: "loncat", ganti: 3, pose: "hore" },
   ngopi: { wajah: ["happy", "default"], gerak: "napas", mata: [0.3, -0.6], ganti: 5 },
-  musik: { wajah: ["kucing"], gerak: "goyang" },
+  musik: { wajah: ["kucing"], gerak: "goyang", pose: "rentang" },
   tidur: { wajah: ["sleepy"], gerak: "lunglai" },
-  elus: { wajah: ["kucing", "merona", "kyaa"], gerak: "goyang" },
-  tegur: { wajah: ["cemberut"], gerak: "tolak" },
-  marah: { wajah: ["cemberut"], gerak: "getar" },
-  seret: { wajah: ["syok"], gerak: "gantung" },
+  elus: { wajah: ["kucing", "merona", "kyaa"], gerak: "goyang", pose: "belakang" },
+  tegur: { wajah: ["cemberut"], gerak: "tolak", pose: "pinggang" },
+  marah: { wajah: ["cemberut"], gerak: "getar", pose: "pinggang" },
+  seret: { wajah: ["syok"], gerak: "gantung", pose: "hore" },
   bangun: { wajah: ["surprised"], gerak: "loncat" },
 };
 const CADANGAN: Record<string, string> = { kyaa: "happy", hati: "happy", nangis: "shy", keringat: "amused", cemberut: "focused", muram: "sleepy",
@@ -210,6 +212,23 @@ function campurWajah(p: Param, dt: number, mau: string) {
   return Math.min(1, penuh);
 }
 
+// ---------- pose lengan: bagian siap tampil dari pose.ts, ditukar dengan lengan aslinya ----------
+let lengan: ReturnType<typeof pilihPose> = { ada: new Set(), asli: {} }, poseMau = "", poseKini = "", poseDi = 0, intip = false;
+/** Pilihan pengguna menang; tanpa pilihan, posenya mengikuti keadaan. "diam" = selalu pose asli bajunya. */
+function gantiPose(now: number, g: Gaya) {
+  if (!lengan.ada.size) return;
+  const pose = poseMau === "diam" ? "" : poseMau || g.pose || "", st: Record<string, { visible: boolean; opacity: number }> = {};
+  const bingkai = (sisi: "L" | "R") => { const n = POSE_LENGAN[pose]?.[sisi]?.length || 0; return n < 2 ? n - 1 : Math.round((0.5 + Math.sin(now / 105) / 2) * (n - 1)); };
+  const n = { L: bingkai("L"), R: bingkai("R") }, kunci = `${pose}${n.L}${n.R}`;
+  if (kunci === poseKini) return;
+  if (!poseKini.startsWith(pose) || !pose) poseDi = now;
+  poseKini = kunci;
+  const tampil = new Set((["L", "R"] as const).map((x) => (n[x] < 0 ? "" : namaBagian(pose, x, n[x]))).filter((id) => lengan.ada.has(id)));
+  for (const id of lengan.ada) st[id] = { visible: tampil.has(id), opacity: 1 };
+  for (const x of ["L", "R"] as const) if (lengan.asli[x]) st[lengan.asli[x]!] = { visible: n[x] < 0 || !lengan.ada.has(namaBagian(pose, x, n[x])), opacity: 1 };
+  renderer.updatePartState(st);
+}
+
 // ---------- gerak: kepala & badan lewat parameter, tubuh utuh lewat transform kanvas (melenting, melompat, menggantung) ----------
 const kursor = { x: 0, y: 0, di: -1e9 };
 let miringTetap = 0;   // dari kostum: menegakkan kepala yang aslinya miring, atau memiringkannya mengikuti pose baju
@@ -247,6 +266,8 @@ function gerakkan(p: Param, dt: number, now: number, g: Gaya): Tubuh {
     case "lunglai": p.ParamAngleY -= (11 + Math.sin(s * 0.9) * 3) * hidup; p.ParamAngleZ += (7 + Math.sin(s * 0.9) * 2) * hidup; b.sy = 1 + Math.sin(s * 1.5) * 0.008; break;
     case "tolak": p.ParamAngleX += Math.sin(Math.min(1, t / 1.1) * Math.PI * 4) * 14 * hidup; break;
   }
+  const ganti = (now - poseDi) / 1000;   // ganti pose: sedikit memantul
+  if (poseDi && ganti < 0.3) { const d = Math.sin(ganti / 0.3 * Math.PI) * 0.05; b.sy *= 1 - d; b.sx *= 1 + d; }
   // diseret: badan tertinggal di belakang kursor lalu berayun kembali
   ayunV += (-ayun * 60 - ayunV * 6) * dt; ayun += ayunV * dt;
   b.r += klem(ayun, -26, 26);
@@ -277,12 +298,17 @@ function tataLetak(rig: any, F: number[] | null) {
   let k = Math.min((T * 0.27) / tKepala, (T - BAWAH - atasBebas) / (isi.y1 - isi.y0), (L - 6) / (isi.x1 - isi.x0));
   // rambut & sayap yang melebar boleh menggeser tokohnya, tapi kepalanya tetap sedekat mungkin ke tengah
   const [hx, hy] = ke(cx, (ubun + dagu) / 2);
-  const x0 = klem(L / 2 - hx * k, 3 - isi.x0 * k, L - 3 - isi.x1 * k), y0 = T - BAWAH - isi.y1 * k;
+  const x0 = klem(L / 2 - hx * k, 3 - isi.x0 * k, L - 3 - isi.x1 * k), dasar = T - BAWAH;
+  // mengintip: badannya diturunkan di balik tepi, tinggal kepala & bahu yang kelihatan
+  const y0 = intip && !F ? Math.max(dasar - isi.y1 * k, dasar - ke(cx, dagu)[1] * k - tKepala * k * 0.3) : dasar - isi.y1 * k;
   Object.assign(kanvas.style, { left: `${x0}px`, top: `${y0}px`, width: `${rig.canvasWidth * k}px`, height: `${rig.canvasHeight * k}px` });
   kanvas.style.transformOrigin = `${(isi.x0 + isi.x1) / 2 * k}px ${isi.y1 * k}px`;
   const [dx, dy] = ke(cx, dagu), u = tKepala * k;
   const batas = klem((u * 1.12) / 100, 0.6, 2);   // satuan properti
   const px = klem(x0 + dx * k, 100 * batas, L - 100 * batas);
+  document.body.classList.toggle("intip", intip && !F);
+  $("panggung").style.clipPath = intip && !F ? `inset(-100vh -100vw ${BAWAH}px)` : "";
+  $("tepi").style.width = `${Math.min(L - 16, u * 1.9)}px`; $("tepi").style.left = `${klem(px, u, L - u)}px`;
   for (const id of ["belakangIsi", "depanIsi"]) $(id).setAttribute("transform", `translate(${px} ${y0 + dy * k}) scale(${batas})`);
   const kepala: [number, number] = [x0 + hx * k, y0 + hy * k];
   $("balon").style.setProperty("--x", `${klem(kepala[0], 90, L - 90)}px`);
@@ -304,12 +330,12 @@ async function pasang(k: any) {
   const mentah = await ambilRig(k.url);
   let rig: any = parseRigManifest(mentah, k.id);
   let miring = 0;
-  if (k.kostum) {
-    const baju: any = parseRigManifest(await ambilRig(k.kostum.url), k.kostum.id);
-    const jadi = pakaiKostum(await rapikan(rig, k.kostum.rapikanKepala), await rapikan(baju, k.kostum.rapikan), k.kostum);
-    miring = jadi.miring;
-    rig = { ...jadi, contentHash: `${rig.contentHash}+${baju.contentHash}-${JSON.stringify(k.kostum)}` };
-  }
+  const bajuLain: any = k.kostum && parseRigManifest(await ambilRig(k.kostum.url), k.kostum.id);
+  let badan: any = bajuLain ? await rapikan(bajuLain, k.kostum.rapikan) : rig;
+  if (k.warna) badan = await gantiWarna(badan, k.warna, k.utama, k.krem, k.kecuali);
+  if (k.lengan) badan = await tambahPose(badan, k.lengan);
+  if (bajuLain) { const jadi = pakaiKostum(await rapikan(rig, k.kostum.rapikanKepala), badan, k.kostum); miring = jadi.miring; badan = jadi; }
+  if (badan !== rig) rig = { ...lapangkan(badan), contentHash: `${rig.contentHash}+${bajuLain?.contentHash || ""}-${JSON.stringify([k.kostum, k.warna, k.lengan])}` };
   const chibi = atur.chibi && await bisaChibi(rig, mentah);
   if (chibi) rig = { ...buatChibi(rig), contentHash: `${(rig as any).contentHash}-chibi` };   // kunci simpanan mesinnya: bentuk chibi & asli jangan tertukar
   if (!rig.parts.some((q: any) => q.id.startsWith("face_ekspresi_"))) rig = tambahEkspresiGlobal(rig);
@@ -325,6 +351,7 @@ async function pasang(k: any) {
   salinan.forEach((u) => URL.revokeObjectURL(u));   // salinan bagian kostum sebelumnya
   salinan = rig.parts.map((q: any) => q.src).filter((u: string) => u.startsWith("blob:"));
   siapkanWajah(rig);
+  lengan = pilihPose(rig); poseKini = ""; poseDi = 0; poseMau = k.pose || ""; intip = !!k.intip;
   renderer.render({ ...DASAR }, OPSI);
   tata = tataLetak(rig, Array.isArray(mentah.faceFrame) ? mentah.faceFrame : null);
   miringTetap = miring;
@@ -350,6 +377,7 @@ function bingkai(now: number) {
   const g = GAYA[nama] || GAYA.santai, p: Param = { ...DASAR };
   const wajah = g.wajah[Math.floor((now - kiniDi) / 1000 / (g.ganti || 1e9)) % g.wajah.length];
   const penuh = campurWajah(p, dt, wajah);
+  gantiPose(now, g);
   const b = gerakkan(p, dt, now, g);
   kanvas.style.transform = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px) rotate(${b.r.toFixed(2)}deg) scale(${b.sx.toFixed(4)},${b.sy.toFixed(4)})`;
   $("depan").style.transform = `translate(${(b.x * 0.6).toFixed(2)}px,${(b.y * 0.6).toFixed(2)}px)`;
@@ -429,6 +457,7 @@ pet.dengar("kursor", (c: any) => {
   kursor.x = c.x; kursor.y = c.y;
   pantauElus(c.x, c.y);
 });
+pet.dengar("pose", (p: string) => { poseMau = p; });
 pet.dengar("pamit", () => document.body.classList.add("pamit"));
 let audio: AudioContext | null = null;
 /** Dua-tiga nada pendek, dibuat di tempat: naik = selesai, berulang = butuh kamu. */
